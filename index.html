@@ -1069,7 +1069,7 @@
   downloadResultCard = opts => {
     const proto = CanvasRenderingContext2D.prototype, orig = proto.fillText;
     proto.fillText = function (t, x, y) { orig.call(this, t, x, y, 900); };
-    try { baseCard({ ...opts, subtitle: opts.subtitle?.replace('8문항', '12문항') }); }
+    try { baseCard({ ...opts, subtitle: opts.subtitle?.replace('8문항', '16문항') }); }
     finally { proto.fillText = orig; }
   };
 
@@ -1223,6 +1223,117 @@
   });
   fill();
   showView(profile?.birth ? 'view-horoscope' : 'view-setup');
+})();
+</script>
+<script id="destiny-mbti16">
+(() => {
+  MBTI_QUIZ.push(...[["EI", "낯선 모임에 가게 되면?", "E", "기대되고 설렌다", "I", "부담스럽고 조용히 있고 싶다"], ["SN", "길을 설명할 때 나는?", "S", "거리와 건물을 정확히 말한다", "N", "대략의 방향과 느낌으로 말한다"], ["TF", "실수한 동료에게 먼저 하는 말은?", "T", "원인이 뭔지 같이 보자", "F", "많이 속상했겠다"], ["JP", "계획이 갑자기 바뀌면?", "J", "당황스럽고 다시 정리해야 한다", "P", "오히려 재미있고 맞춰 가면 된다"]].map(([axis, q, a, at, b, bt]) => ({axis, q, a: [a, at], b: [b, bt]})));
+  const T = {"ISTJ": "책임감이 강하고 약속을 꼭 지키는 믿음직한 관리자형", "ISFJ": "묵묵히 주변을 챙기는 따뜻한 수호자형", "INFJ": "깊은 통찰과 신념으로 사람을 이끄는 조언자형", "INTJ": "큰 그림을 그리고 치밀하게 실행하는 전략가형", "ISTP": "상황을 빠르게 파악해 손으로 해결하는 장인형", "ISFP": "온화하고 감각이 좋은 예술가형", "INFP": "자신의 가치를 소중히 여기는 이상주의자형", "INTP": "원리를 파고드는 호기심 많은 사색가형", "ESTP": "행동이 빠르고 현장에 강한 활동가형", "ESFP": "분위기를 밝게 만드는 사교적인 연예인형", "ENFP": "열정과 아이디어가 넘치는 자유로운 영혼형", "ENTP": "새로운 발상과 토론을 즐기는 발명가형", "ESTJ": "체계적으로 일을 이끄는 현실적인 지도자형", "ESFJ": "사람을 잘 챙기고 화합을 만드는 친선도모형", "ENFJ": "남의 성장을 돕는 따뜻한 지도자형", "ENTJ": "목표를 향해 과감히 이끄는 통솔자형"}, wrap = document.getElementById('mbti-questions'), ans = {};
+  wrap.innerHTML = MBTI_QUIZ.map((it, i) => `<div class="quiz-q"><p>${i + 1}. ${it.q.replace(/^\d+\. /, '')}</p><div class="quiz-opts" style="grid-template-columns:1fr">` +
+    [[it.a, 2, '확실히 · '], [it.a, 1, '약간 · '], [it.b, 1, '약간 · '], [it.b, 2, '확실히 · ']].map(([o, w, l]) => `<button class="opt-btn" data-i="${i}" data-v="${o[0]}" data-w="${w}">${l}${o[1]}</button>`).join('') + '</div></div>').join('');
+  wrap.addEventListener('click', e => {
+    const b = e.target.closest('[data-i]'); if (!b) return;
+    ans[b.dataset.i] = [b.dataset.v, +b.dataset.w];
+    b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('selected', x === b));
+  });
+  const old = document.getElementById('btn-mbti'), btn = old.cloneNode(true);
+  btn.id = 'btn-mbti2'; old.replaceWith(btn);
+  btn.addEventListener('click', () => {
+    if (Object.keys(ans).length < MBTI_QUIZ.length) return alert('16개 문항을 모두 선택해 주세요.');
+    const sc = {E:0,I:0,S:0,N:0,T:0,F:0,J:0,P:0};
+    Object.values(ans).forEach(([v, w]) => sc[v] += w);
+    let type = '';
+    const rows = ['EI','SN','TF','JP'].map(([x, y]) => {
+      const p = Math.round(sc[x] / (sc[x] + sc[y]) * 100);
+      type += p >= 50 ? x : y;
+      return `${x} ${p}% · ${y} ${100 - p}%` + (p === 50 ? ' (반반)' : '');
+    });
+    const box = document.getElementById('mbti-result');
+    box.classList.remove('hidden');
+    box.innerHTML = `<strong>🧩 ${escapeHtml(profile.name)}님의 결과: ${type}</strong><br>${T[type]}<br>${rows.join('<br>')}<br><span class="note">재미용 간이 검사이며 정식 MBTI가 아닙니다.</span>`;
+    latestMbti = {type, desc: T[type]};
+    document.getElementById('btn-save-mbti').classList.remove('hidden');
+  });
+})();
+</script>
+<style id="destiny-orb">
+.orb{width:260px;height:260px;isolation:isolate;background:radial-gradient(circle at 68% 66%,rgba(236,72,153,.55),transparent 38%),radial-gradient(circle at 28% 62%,rgba(34,211,238,.45),transparent 40%),radial-gradient(circle at 56% 30%,rgba(139,92,246,.75),transparent 45%),radial-gradient(circle,#1b1454 0%,#090724 58%,#01010a 100%);box-shadow:0 0 34px #7c6cff,0 0 90px rgba(56,189,248,.35),inset 0 0 46px rgba(147,197,253,.55),inset -18px -24px 44px #000}
+.orb::before{inset:-12%;border-radius:50%;background:conic-gradient(transparent 0 8%,rgba(255,190,240,.55) 18%,transparent 34% 55%,rgba(125,211,252,.55) 68%,transparent 84%);-webkit-mask:radial-gradient(closest-side,#000 8%,rgba(0,0,0,.7) 40%,transparent 85%);mask:radial-gradient(closest-side,#000 8%,rgba(0,0,0,.7) 40%,transparent 85%);filter:blur(5px);animation-duration:14s}
+.orb::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:3;background:radial-gradient(ellipse 34% 18% at 33% 19%,rgba(255,255,255,.7),transparent 70%),radial-gradient(circle,transparent 62%,rgba(165,180,252,.35) 70%,transparent 72%)}
+.orb .stars{position:absolute;inset:0;pointer-events:none;animation:swirl 60s linear infinite}
+.orb .stars i{position:absolute;border-radius:50%;background:#fff;box-shadow:0 0 6px #bfe3ff;animation:twinkle 2.6s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:.15}}
+.orb.shaking::before{animation:swirl .9s linear infinite}
+.orb-stage .orb+*{margin-top:0}
+.orb-stage .orb{margin-bottom:6px}
+.orb-stage::after{content:"";order:0}
+.orb-base{width:170px;height:26px;margin-top:-10px;border-radius:50%;background:linear-gradient(#d9b96b,#5b431c);box-shadow:0 10px 24px rgba(0,0,0,.6),0 -4px 20px rgba(139,123,255,.7)}
+@media (prefers-reduced-motion:reduce){.orb::before,.orb .stars,.orb .stars i{animation:none}}
+</style>
+<script>
+(() => {
+  const orb = document.getElementById('magic-orb'), s = document.createElement('span');
+  s.className = 'stars';
+  for (let i = 0; i < 70; i++) {
+    const d = document.createElement('i'), r = Math.sqrt(Math.random()) * 47, a = Math.random() * 6.283, z = i < 6 ? 3.5 : Math.random() * 1.6 + .6;
+    d.style.cssText = `left:${50 + r * Math.cos(a)}%;top:${50 + r * Math.sin(a)}%;width:${z}px;height:${z}px;animation-delay:${-Math.random() * 2.6}s`;
+    s.appendChild(d);
+  }
+  orb.prepend(s);
+  orb.insertAdjacentHTML('afterend', '<div class="orb-base" aria-hidden="true"></div>');
+})();
+</script>
+<script id="destiny-en">
+(() => {
+  const q = new URLSearchParams(location.search).get('lang');
+  let lang = q;
+  try { lang = q || localStorage.getItem('destiny_lang'); } catch {}
+  lang = lang || (navigator.language.startsWith('ko') ? 'ko' : 'en');
+  const btn = document.createElement('button');
+  btn.className = 'btn secondary'; btn.textContent = lang === 'en' ? '한국어' : 'English';
+  btn.onclick = () => { const n = lang === 'en' ? 'ko' : 'en'; try { localStorage.setItem('destiny_lang', n); } catch {} location.search = '?lang=' + n; };
+  document.querySelector('header').appendChild(btn);
+  if (lang !== 'en') return;
+  const D = {"오늘 운명의 만남이 조용히 가까이 오고 있습니다.": "A fateful encounter is quietly drawing near today.", "별들이 잠시 궤도를 늦춥니다. 오늘은 기다리세요.": "The stars slow their orbit. Wait today.", "망설임 끝에 내딛는 첫걸음이 예상 밖의 문을 엽니다.": "A first step after hesitation opens an unexpected door.", "당신이 놓쳤던 작은 신호에 해답이 숨어 있습니다.": "The answer hides in a small sign you missed.", "바람이 바뀌는 날입니다. 오래된 걱정을 내려놓으세요.": "The wind is changing. Let go of an old worry.", "지금 떠오른 첫 번째 직관이 가장 정확한 나침반입니다.": "Your first instinct is your truest compass.", "잠시 침묵하면 진짜 원하는 목소리가 들릴 거예요.": "Stay quiet a moment and you will hear what you really want.", "생각보다 훨씬 부드러운 결말이 기다리고 있습니다.": "A far gentler ending awaits than you expect.", "이미 답은 정해져 있습니다. 미루지 마세요.": "The answer is already clear. Don't put it off.", "오늘은 큰 결정보다 작은 정리부터 끝내는 날입니다.": "Finish small tasks before big decisions today.", "감정이 가라앉은 뒤 내일 아침에 다시 판단하세요.": "Decide again tomorrow morning, once emotions settle.", "가장 단순한 선택지가 결국 후회가 적습니다.": "The simplest choice usually brings the least regret.", "상대의 반응보다 내 시간과 에너지를 먼저 지키세요.": "Protect your time and energy before worrying about reactions.", "지금 당장 10분만 투자해도 흐름이 바뀝니다.": "Just ten minutes now can change the flow.", "완벽한 타이밍은 오지 않습니다. 괜찮은 때에 시작하세요.": "Perfect timing never comes. Start when it's good enough.", "확실한 근거가 생기기 전까지는 보류하는 편이 낫습니다.": "Better to hold off until you have solid reasons.", "지갑이 울기 전에 한 번 더 생각하세요.": "Think once more before your wallet cries.", "일단 물 한 잔 마시고, 그래도 하고 싶으면 고!": "Drink some water first. If you still want it, go!", "우주가 '오늘만은 쉬어도 된다'고 귓속말합니다.": "The universe whispers that you may rest today.", "이 고민, 내일 점심 메뉴 고민보다 중요할까요?": "Is this harder than choosing tomorrow's lunch?", "하늘이 돕습니다. 단, 늦잠만 안 잔다면요.": "Heaven helps you, as long as you don't oversleep.", "확률은 반반입니다. 기분 좋은 쪽에 거세요.": "It's fifty-fifty. Bet on the side that feels good.", "지금 망설이는 동안 커피가 식고 있습니다.": "Your coffee is cooling while you hesitate.", "정답은 없습니다. 그래도 당신이 고르면 정답이 됩니다.": "There's no right answer, but your pick becomes one.", "작은 대화가 의외의 행운으로 이어지는 하루입니다.": "A small chat leads to surprising luck today.", "서두르지 않고 한 번 더 확인하면 실수를 줄일 수 있어요.": "Double-check without rushing and you'll avoid mistakes.", "오랫동안 미뤄둔 일을 시작하기 좋은 흐름입니다.": "A good day to start what you've long put off.", "가까운 사람의 한마디가 오늘의 힌트가 됩니다.": "A word from someone close is today's hint.", "컨디션 관리에 신경 쓰면 집중력이 크게 올라갑니다.": "Take care of yourself and your focus will soar.", "막혔던 일이 조금씩 풀리기 시작합니다. 큰 변화를 노리기보다 눈앞의 일을 하나씩 마무리해 보세요.": "Stuck matters begin to loosen. Finish things one at a time rather than chasing big change.", "평온한 흐름 속에 작은 기회가 숨어 있습니다. 평소 지나치던 이야기에 귀를 기울여 보세요.": "A small chance hides in a calm day. Listen to what you usually pass by.", "마음이 앞서기 쉬운 날입니다. 중요한 결정은 한 번 더 살핀 뒤 내려도 늦지 않습니다.": "You may want to rush. It's not too late to check again before deciding.", "그동안의 노력이 눈에 띄는 날입니다. 칭찬을 들으면 사양하지 말고 기쁘게 받아 두세요.": "Your effort shows today. Accept praise gladly.", "익숙한 방식에서 살짝 벗어나면 새로운 답이 보입니다. 가벼운 시도가 좋은 결과를 부릅니다.": "Step slightly off your routine and a new answer appears.", "먼저 건넨 안부 한마디가 관계를 따뜻하게 만듭니다. 오랜 지인에게 연락해 보세요.": "A simple hello warms a relationship. Contact an old friend.", "말보다 듣는 태도가 빛나는 날입니다. 상대의 이야기를 끝까지 들어 주세요.": "Listening shines more than talking today.", "사소한 오해가 생길 수 있으니 문자보다는 목소리로 전하는 것이 좋습니다.": "Small misunderstandings may arise, so call instead of texting.", "가족과 나누는 식사 자리에서 뜻밖의 위로를 얻습니다.": "A family meal brings unexpected comfort.", "새로운 인연은 부담 없는 대화에서 시작됩니다. 편안한 미소가 힘이 됩니다.": "New connections start with easy talk. A relaxed smile helps.", "들어오는 것보다 새는 곳을 막는 데 유리합니다. 정기 결제를 한번 점검해 보세요.": "Plug leaks rather than seek gains. Check your subscriptions.", "충동구매를 주의하세요. 하루만 미뤄도 필요 없었다는 걸 알게 됩니다.": "Beware impulse buys. Wait a day and you may not need it.", "작지만 반가운 이득이 있을 수 있습니다. 잊고 있던 적립금을 확인해 보세요.": "A small, welcome gain is possible. Check forgotten reward points.", "돈 거래는 금액과 날짜를 분명히 적어 두면 탈이 없습니다.": "Write down amounts and dates for any money dealings.", "계획한 지출은 만족스럽습니다. 비교해 보면 더 좋은 조건을 찾습니다.": "Planned spending satisfies. Compare to find better terms.", "어깨와 목이 뻐근할 수 있습니다. 틈틈이 가볍게 풀어 주세요.": "Your neck and shoulders may feel stiff. Stretch now and then.", "따뜻한 물을 자주 마시면 몸이 한결 가볍습니다.": "Sip warm water often and you'll feel lighter.", "무리한 일정보다 푹 자는 것이 최고의 보약입니다.": "Good sleep beats a packed schedule.", "20분 산책이 머리를 맑게 해 줍니다.": "A 20-minute walk clears your head.", "식사를 거르지 말고 천천히 드세요. 속이 편해야 하루가 편합니다.": "Don't skip meals, and eat slowly.", "솔직하고 추진력이 강해 먼저 길을 여는 사람입니다.": "Honest and driven, you open the way first.", "차분하고 끈기가 있으며 한번 맺은 인연을 소중히 합니다.": "Calm and persistent, you treasure your bonds.", "호기심이 많고 말솜씨가 좋아 어디서나 분위기를 살립니다.": "Curious and articulate, you liven up any room.", "정이 깊고 섬세해 가까운 사람을 살뜰히 챙깁니다.": "Warm and sensitive, you care for those close to you.", "당당하고 마음이 넓어 자연스럽게 중심에 섭니다.": "Confident and generous, you naturally take center stage.", "꼼꼼하고 성실해 맡은 일을 빈틈없이 해냅니다.": "Careful and diligent, you leave nothing undone.", "균형 감각이 좋고 다툼보다 조화를 택합니다.": "Balanced, you choose harmony over conflict.", "집중력이 깊고 속마음이 단단한 사람입니다.": "Deeply focused, with a strong inner core.", "낙천적이고 자유로워 새로운 세상에 끌립니다.": "Optimistic and free, drawn to new worlds.", "책임감이 강하고 천천히라도 끝까지 올라갑니다.": "Responsible, you climb steadily to the top.", "생각이 독창적이고 남다른 시선을 지녔습니다.": "Original, with a view all your own.", "감수성이 풍부하고 남의 마음을 잘 헤아립니다.": "Sensitive, you understand others well.", "양자리": "Aries", "황소자리": "Taurus", "쌍둥이자리": "Gemini", "게자리": "Cancer", "사자자리": "Leo", "처녀자리": "Virgo", "천칭자리": "Libra", "전갈자리": "Scorpio", "사수자리": "Sagittarius", "염소자리": "Capricorn", "물병자리": "Aquarius", "물고기자리": "Pisces", "눈치가 빠르고 알뜰해 기회를 잘 잡습니다.": "Quick-witted and thrifty, you seize chances.", "우직하고 성실해 시간이 갈수록 믿음을 얻습니다.": "Steady and sincere, you earn trust over time.", "용기와 의협심이 있어 앞장서기를 두려워하지 않습니다.": "Brave and loyal, unafraid to lead.", "온화하고 신중해 사람들과 부드럽게 지냅니다.": "Gentle and careful, you get along smoothly.", "포부가 크고 기운이 넘쳐 큰일에 도전합니다.": "Ambitious and energetic, you take on big things.", "지혜롭고 침착하며 속 깊은 판단을 합니다.": "Wise and calm, you judge deeply.", "활달하고 시원시원해 움직일수록 운이 트입니다.": "Lively and open, luck grows as you move.", "순하고 배려심이 많으며 예술적 감각이 있습니다.": "Kind and considerate, with an artistic touch.", "재치와 손재주가 좋아 어려움을 슬기롭게 넘깁니다.": "Clever and skillful, you get past hurdles.", "부지런하고 정확해 일의 앞뒤를 잘 챙깁니다.": "Diligent and precise, you mind every detail.", "의리가 깊고 정직해 주변의 신뢰가 두텁습니다.": "Loyal and honest, deeply trusted.", "너그럽고 복이 있어 사람이 모여듭니다.": "Generous and lucky, people gather around you.", "운명 공방": "Destiny Studio", "별자리 운세 · 사주 · MBTI 맞추기 · 운명의 구슬": "Horoscope · Saju · MBTI · Fortune Orb", "먼저 기본 정보만 입력해 주세요": "First, tell us a little about you", "성별 · 나이 · 이름은 브라우저(localStorage)에만 저장되며 서버로 전송되지 않습니다.": "Your details are stored only in this browser and are never sent to a server.", "이름 (또는 닉네임)": "Name or nickname", "예: 홍길동": "e.g. Alex", "성별": "Gender", "선택 안 함": "Not specified", "남성": "Male", "여성": "Female", "생년월일": "Date of birth", "시작하기": "Start", "정보 수정": "Edit info", "별자리": "Horoscope", "사주": "Saju", "운명구슬": "Orb", "♈ 별자리 운세": "♈ Horoscope", "☯️ 사주 (간이 오행·띠 풀이)": "☯️ Saju (Korean birth-year reading)", "🧩 MBTI 맞추기": "🧩 MBTI Quiz", "🔮 운명의 구슬": "🔮 Fortune Orb", "← 메뉴로": "← Menu", "태어난 월": "Birth month", "태어난 일": "Birth day", "오늘의 별자리 운세 보기": "See today's horoscope", "🖼️ 별자리 카드 저장(PNG)": "🖼️ Save card (PNG)", "🖼️ MBTI 카드 저장(PNG)": "🖼️ Save card (PNG)", "🖼️ 카드 저장(PNG)": "🖼️ Save card (PNG)", "입력한 나이를 기준으로 계산한 출생연도(또는 직접 수정)로 재미용 간이 풀이를 제공합니다. 정통 만세력·시주 기반 풀이는 아닙니다.": "A light reading for fun based on your birth year. It is not a traditional Four Pillars analysis.", "출생연도": "Birth year", "간이 풀이 보기": "See reading", "결과 확인하기": "See result", "신비 모드": "Mystic", "현실 모드": "Realistic", "위트 모드": "Witty", "고민 중인 선택 (선택 입력)": "Your question (optional)", "예: 오늘 중요한 연락을 먼저 해도 될까요?": "e.g. Should I reach out first today?", "구슬을 눌러": "Tap the orb", "운명을 확인하세요": "to reveal your fate", "클릭/탭하면 신비한 효과음과 함께 문구가 떠오릅니다.": "Tap to reveal a message with a chime.", "결과 복사": "Copy", "🔊 소리 켜짐": "🔊 Sound on", "🔇 소리 꺼짐": "🔇 Sound off", "자유 질문": "Open question", "타고난 성향": "Your nature", "총운": "Overall", "애정·대인운": "Love & people", "금전운": "Money", "건강운": "Health", "신문·포털 운세 보러 가기": "More fortunes (Korean site)", "1~2월생은 설날·입춘 기준으로 전년도 띠일 수 있어요.": "If born in Jan or Feb, you may belong to the previous year's animal.", "오늘은 본인의 리듬을 지키는 편이 유리합니다.": "Keep your own pace today.", "간이 12문항 기준 결과입니다.": "Based on 12 quick questions.", "12문항 성향 체크 결과": "12-question personality check", "🧩 간이 MBTI 테스트": "🧩 Quick MBTI Test", "🔮 운명의 구슬 · ": "🔮 Fortune Orb · ", "오늘의 별자리 운세": "Today's Horoscope", "아이디어와 가능성을 잘 읽어내는 유형입니다.": "You read ideas and possibilities well.", "현실 감각과 실행력이 탄탄한 유형입니다.": "You are practical and get things done.", "행운의 컬러: ": "Lucky color: ", "행운의 숫자: ": "Lucky number: ", "간이 오행: ": "Element: ", "님의 오늘 별자리: ": "’s sign: ", "님의 결과: ": "’s type: ", "질문: ": "Question: ", "운명 공방 · Destiny Hub": "Destiny Studio", "네이비": "Navy", "민트": "Mint", "골드": "Gold", "아이보리": "Ivory", "라벤더": "Lavender", "금(金)": "Metal", "수(水)": "Water", "목(木)": "Wood", "화(火)": "Fire", "토(土)": "Earth", "결단력과 기준이 뚜렷하며 마무리에 강한 기운": "decisive, with clear standards and strong finishes", "유연한 사고와 깊은 직관으로 흐름을 읽는 기운": "flexible and intuitive, good at reading the flow", "성장과 추진력이 좋고 새로운 시작에 강한 기운": "growing and driven, strong at new beginnings", "열정과 표현력이 밝아 주변을 이끄는 기운": "passionate and expressive, leading others", "안정감과 신뢰가 두터워 중심을 잡아주는 기운": "stable and trustworthy, a steady center", "이름과 올바른 생년월일을 입력해 주세요.": "Please enter your name and a valid date of birth.", "12개 문항을 모두 선택해 주세요.": "Please answer all 12 questions.", "먼저 구슬을 눌러 주세요.": "Tap the orb first.", "먼저 운명의 구슬을 눌러 결과를 확인해 주세요.": "Tap the orb first.", "복사했습니다!": "Copied!", "모임이나 약속이 끝난 뒤 나는?": "After a gathering, I…", "에너지가 더 충전된다": "feel recharged", "혼자 쉬어야 회복된다": "need time alone to recover", "새로운 사람을 만났을 때 나는?": "When meeting someone new, I…", "먼저 말을 거는 편이다": "speak first", "상대가 먼저 말 걸어주면 편하다": "prefer they speak first", "설명을 들을 때 더 좋은 방식은?": "I prefer explanations with…", "구체적인 예시와 사실": "concrete examples and facts", "큰 그림과 아이디어": "the big picture and ideas", "평소에 더 자주 하는 생각은?": "I more often think about…", "지금 당장 해결할 현실적인 일": "practical things to solve now", "앞으로 벌어질 가능성과 상상": "possibilities and imagination", "친구가 고민을 털어놓을 때 먼저 드는 생각은?": "When a friend shares a worry, I first…", "해결 방법부터 찾아주고 싶다": "look for a solution", "마음부터 공감해 주고 싶다": "want to empathize", "결정을 내릴 때 더 중요한 기준은?": "When deciding, what matters more?", "논리와 효율성": "logic and efficiency", "관계와 감정": "relationships and feelings", "여행을 갈 때 나는?": "When traveling, I…", "미리 동선과 일정을 짜둔다": "plan the route ahead", "발길 닿는 대로 움직인다": "go where my feet take me", "할 일이 생겼을 때 나는?": "When I have a task, I…", "마감 전에 미리 끝내둔다": "finish well before the deadline", "막판 집중력으로 해결한다": "rely on a last-minute burst", "주말에 더 끌리는 것은?": "On weekends I'd rather…", "사람들과 어울리기": "hang out with people", "혼자만의 시간": "have time alone", "새 물건을 살 때 먼저 보는 것은?": "When buying something, I first check…", "실제 기능과 사양": "features and specs", "새로운 가능성과 느낌": "possibilities and the vibe", "의견이 부딪칠 때 나는?": "When opinions clash, I…", "옳고 그름을 따진다": "weigh right and wrong", "상대 기분을 살핀다": "mind the other's feelings", "내 책상이나 방은?": "My desk or room is…", "정해진 자리에 정리": "tidy, everything in place", "편한 대로 둔다": "arranged however is easy", "낯선 모임에 가게 되면?": "At an unfamiliar gathering, I…", "기대되고 설렌다": "feel excited", "부담스럽고 조용히 있고 싶다": "feel pressured and stay quiet", "길을 설명할 때 나는?": "When giving directions, I…", "거리와 건물을 정확히 말한다": "name exact distances and buildings", "대략의 방향과 느낌으로 말한다": "describe the rough direction and feel", "실수한 동료에게 먼저 하는 말은?": "To a coworker who made a mistake, I first say…", "원인이 뭔지 같이 보자": "let's find the cause", "많이 속상했겠다": "that must have been upsetting", "계획이 갑자기 바뀌면?": "When plans suddenly change, I…", "당황스럽고 다시 정리해야 한다": "feel thrown and need to reorganize", "오히려 재미있고 맞춰 가면 된다": "find it fun and adapt", "책임감이 강하고 약속을 꼭 지키는 믿음직한 관리자형": "A dependable organizer who keeps every promise", "묵묵히 주변을 챙기는 따뜻한 수호자형": "A warm protector who quietly looks after others", "깊은 통찰과 신념으로 사람을 이끄는 조언자형": "An insightful counselor guided by conviction", "큰 그림을 그리고 치밀하게 실행하는 전략가형": "A strategist who plans big and executes carefully", "상황을 빠르게 파악해 손으로 해결하는 장인형": "A practical craftsman who solves problems hands-on", "온화하고 감각이 좋은 예술가형": "A gentle artist with a fine sense", "자신의 가치를 소중히 여기는 이상주의자형": "An idealist who treasures personal values", "원리를 파고드는 호기심 많은 사색가형": "A curious thinker who digs into principles", "행동이 빠르고 현장에 강한 활동가형": "A quick doer who shines on the spot", "분위기를 밝게 만드는 사교적인 연예인형": "A sociable entertainer who brightens the room", "열정과 아이디어가 넘치는 자유로운 영혼형": "A free spirit full of passion and ideas", "새로운 발상과 토론을 즐기는 발명가형": "An inventor who loves new ideas and debate", "체계적으로 일을 이끄는 현실적인 지도자형": "A practical leader who runs things systematically", "사람을 잘 챙기고 화합을 만드는 친선도모형": "A caring host who builds harmony", "남의 성장을 돕는 따뜻한 지도자형": "A warm mentor who helps others grow", "목표를 향해 과감히 이끄는 통솔자형": "A bold commander driving toward goals", "확실히 · ": "Definitely · ", "약간 · ": "Somewhat · ", "16개 문항을 모두 선택해 주세요.": "Please answer all 16 questions.", "(반반)": "(even)", "재미용 간이 검사이며 정식 MBTI가 아닙니다.": "A quick test for fun, not the official MBTI.", "16문항 성향 체크 결과": "16-question personality check"}, A = {"쥐": "Rat", "소": "Ox", "호랑이": "Tiger", "토끼": "Rabbit", "용": "Dragon", "뱀": "Snake", "말": "Horse", "양": "Goat", "원숭이": "Monkey", "닭": "Rooster", "개": "Dog", "돼지": "Pig"};
+  const keys = Object.keys(D).sort((a, b) => b.length - a.length);
+  const mon = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+  const tr = s => {
+    let t = String(s), m = t.trim();
+    if (D[m]) return t.replace(m, () => D[m]);
+    if ((m = t.match(/^(\d+)(년|월|일)$/))) return m[2] === '월' ? mon[m[1] - 1] : m[1];
+    if (t === '년') return 'Year'; if (t === '월') return 'Month'; if (t === '일') return 'Day';
+    t = t.replace(/^(.*)님에게 전하는 한 줄$/, 'A message for $1').replace(/^(.*)님은 /, '$1 is ')
+      .replace(/(\d+)년생 · (.+?)띠/, (_, y, a) => `born ${y} · Year of the ${A[a]}`)
+      .replace(/만 (\d+)세/, 'age $1').replace(/· (신비|현실|위트)\]/, (_, v) => `· ${{신비: 'Mystic', 현실: 'Real', 위트: 'Witty'}[v]}]`)
+      .replace(/^(\d+\. )/, '$1');
+    for (const k of keys) if (k.length > 1 && t.includes(k)) t = t.split(k).join(D[k]);
+    return t.replace(/^님/, '').replace(/님(?= ·| \()/, '');
+  };
+  const walk = n => {
+    if (n.nodeType === 3) { if (!/^(SCRIPT|STYLE)$/.test(n.parentNode?.nodeName)) { const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; } return; }
+    if (n.placeholder) n.placeholder = tr(n.placeholder);
+    n.childNodes.forEach(walk);
+  };
+  const D2 = Date.prototype;
+  const ld = D2.toLocaleDateString, lt = D2.toLocaleTimeString;
+  D2.toLocaleDateString = function () { return ld.call(this, 'en-US'); };
+  D2.toLocaleTimeString = function (_, o) { return lt.call(this, 'en-US', o); };
+  const al = window.alert; window.alert = s => al(tr(s));
+  if (navigator.clipboard) { const w = navigator.clipboard.writeText.bind(navigator.clipboard); navigator.clipboard.writeText = s => w(tr(s).replace('운명의 구슬', 'Fortune Orb')); }
+  const card = downloadResultCard;
+  downloadResultCard = o => card(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, k === 'filename' ? v : tr(v)])));
+  wrapText = (ctx, text, x, y, max, lh) => {
+    let line = '';
+    for (const w of String(text).split(' ')) {
+      if (line && ctx.measureText(line + ' ' + w).width > max) { ctx.fillText(line, x, y); y += lh; line = w; }
+      else line = line ? line + ' ' + w : w;
+    }
+    ctx.fillText(line, x, y); return y + lh;
+  };
+  document.documentElement.lang = 'en'; document.title = 'Destiny Studio';
+  walk(document.body);
+  new MutationObserver(ms => ms.forEach(m => m.type === 'characterData' ? walk(m.target) : m.addedNodes.forEach(walk)))
+    .observe(document.body, {subtree: true, childList: true, characterData: true});
 })();
 </script>
 </body>

@@ -1045,7 +1045,7 @@
         const t = audio.currentTime + i * 0.06;
         o.frequency.value = f;
         g.gain.setValueAtTime(0.001, t);
-        g.gain.exponentialRampToValueAtTime(0.08, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
         g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
         o.connect(g); g.connect(audio.destination);
         o.start(t); o.stop(t + 0.75);
@@ -1314,6 +1314,80 @@ header h1 .btn{padding:3px 9px;font-size:.7rem}
 #view-orb .row-actions{flex-wrap:nowrap;gap:5px;margin-top:8px}
 #view-orb .row-actions .btn{flex:1;padding:8px 2px;font-size:.75rem;white-space:nowrap}
 </style>
+<script id="destiny-sound">
+(() => {
+  // 지원하는 아이폰에서는 무음 스위치와 관계없이 재생
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+  document.getElementById('btn-toggle-sound').addEventListener('click', () => { if (soundOn) playChime(); });
+})();
+</script>
+<style id="destiny-crystal">
+#view-orb .orb-text{text-shadow:0 0 4px #000,0 0 8px #000,0 1px 14px #000;background:radial-gradient(closest-side,rgba(0,0,0,.45),transparent);padding:14px 4px}
+.orb .stars,.orb::before{display:none}
+#view-orb .orb{width:min(250px,33vh);height:min(250px,33vh);background:#000;z-index:1}
+.orb canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;pointer-events:none}
+.orb[data-look=mystic]{box-shadow:0 0 45px #8b7bff,inset 0 0 45px rgba(190,180,255,.7)}
+.orb[data-look=real]{box-shadow:0 0 45px #22d3ee,inset 0 0 45px rgba(125,230,255,.7)}
+.orb[data-look=wit]{box-shadow:0 0 45px #f59e0b,inset 0 0 45px rgba(255,205,120,.7)}
+#view-orb .orb-base{width:min(190px,25vh);height:auto;background:none;box-shadow:none;margin-top:-20px;position:relative;z-index:2}
+.orb-base svg{display:block;width:100%}
+</style>
+<script id="destiny-crystal-js">
+(() => {
+  const orb = document.getElementById('magic-orb'), c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = c.height = 500; orb.prepend(c); orb.dataset.look = 'mystic';
+  document.querySelector('.orb-base').innerHTML = '<svg viewBox="0 0 200 52"><defs><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".45" stop-color="#d4a53f"/><stop offset="1" stop-color="#6b4712"/></linearGradient></defs><g fill="url(#gold)"><path d="M28 2Q100 34 172 2L164 20Q140 32 126 34L138 42H62L74 34Q60 32 36 20Z"/><path d="M28 2q-12 12 4 22q-2-10 6-14zM172 2q12 12-4 22q2-10-6-14z"/><rect x="40" y="41" width="120" height="10" rx="5"/></g><circle cx="100" cy="29" r="5" fill="#a78bfa" stroke="#fff0b0" stroke-width="2"/></svg>';
+  const R = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
+  const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+  // 은하수: 흰 나선팔 두 개
+  const stars = Array.from({length: 900}, (_, i) => { const r = Math.pow(Math.random(), .8) * 230; return {r, a: (i % 2) * Math.PI + r / 58 + gauss() * .55, s: R(.8, 2.8), o: R(.45, 1)}; });
+  const glow = (cx, cy, r, inner, outer = 'rgba(0,0,0,0)') => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, inner); g.addColorStop(1, outer); x.fillStyle = g; x.fillRect(0, 0, 500, 500); };
+  const galaxy = t => {
+    glow(250, 250, 300, '#3b2a86', '#070318');
+    glow(250, 250, 150, 'rgba(255,255,255,.85)');
+    stars.forEach((p, i) => { if (i % 5) return; const a = p.a + t * .25; x.fillStyle = 'rgba(225,230,255,.11)'; x.beginPath(); x.arc(250 + Math.cos(a) * p.r, 250 + Math.sin(a) * p.r * .62, 24, 0, TAU); x.fill(); });
+    for (const p of stars) { const a = p.a + t * .25; x.fillStyle = `rgba(255,255,255,${p.o})`; x.beginPath(); x.arc(250 + Math.cos(a) * p.r, 250 + Math.sin(a) * p.r * .62, p.s, 0, TAU); x.fill(); }
+  };
+  let bolts = [], last = 0;
+  const bolt = (x1, y1, x2, y2, d) => d < 9 ? [[x1, y1], [x2, y2]] : (() => { const mx = (x1 + x2) / 2 + R(-d, d) / 3, my = (y1 + y2) / 2 + R(-d, d) / 3; return [...bolt(x1, y1, mx, my, d / 2), ...bolt(mx, my, x2, y2, d / 2)]; })();
+  const lightning = t => {
+    glow(250, 250, 300, '#0b5c85', '#020714');
+    if (t - last > .11) { last = t; bolts = Array.from({length: 7}, (_, i) => { const a = i / 7 * TAU + t * .5 + R(-.3, .3); return bolt(250, 250, 250 + Math.cos(a) * 238, 250 + Math.sin(a) * 238, 130); }); }
+    x.lineJoin = 'round'; x.shadowColor = '#38e1ff'; x.shadowBlur = 22;
+    for (const b of bolts) for (const [w, col] of [[7, 'rgba(56,189,248,.55)'], [2.5, '#fff']]) { x.lineWidth = w; x.strokeStyle = col; x.beginPath(); b.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); x.stroke(); }
+    x.shadowBlur = 0; glow(250, 250, 75, 'rgba(230,250,255,.95)');
+  };
+  const rings = (from, to, t) => {
+    [[222, 16, '#ffe9b8'], [199, 24, '#f7b955'], [170, 10, '#fff6dc'], [152, 14, '#c9853a']].forEach(([r, w, col]) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.ellipse(250, 250, r, r * .28, -.32, from, to); x.stroke(); });
+    if (from === 0) return;
+    const a = t * 1.2 % TAU, co = Math.cos(-.32), si = Math.sin(-.32), px = Math.cos(a) * 205, py = Math.sin(a) * 57;
+    if (a < Math.PI) glow(250 + px * co - py * si, 250 + px * si + py * co, 16, '#fff');
+  };
+  const saturn = t => {
+    glow(250, 250, 300, '#5a2a10', '#140604');
+    for (const p of stars.slice(0, 90)) { x.fillStyle = '#ffe7c2'; x.fillRect(250 + Math.cos(p.a) * p.r, 250 + Math.sin(p.a) * p.r, 2.5, 2.5); }
+    rings(Math.PI, TAU, t);
+    const g = x.createRadialGradient(205, 200, 10, 250, 250, 125);
+    g.addColorStop(0, '#fff0c4'); g.addColorStop(.45, '#e39a3b'); g.addColorStop(1, '#5c2a0c');
+    x.fillStyle = g; x.beginPath(); x.arc(250, 250, 112, 0, TAU); x.fill();
+    rings(0, Math.PI, t);
+  };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let clock = 0, prev = 0;
+  const frame = now => {
+    requestAnimationFrame(frame);
+    if (!orb.offsetParent) return;
+    const dt = Math.min(.05, (now - prev) / 1000); prev = now;
+    if (!still) clock += dt * (orb.classList.contains('shaking') && performance.now() - hit < 1500 ? 5 : 1);
+    orb.dataset.look = orbMode;
+    ({mystic: galaxy, real: lightning, wit: saturn})[orbMode](clock);
+    glow(170, 110, 120, 'rgba(255,255,255,.38)');
+  };
+  let hit = -9999;
+  orb.addEventListener('click', () => hit = performance.now());
+  requestAnimationFrame(frame);
+})();
+</script>
 <script id="destiny-en">
 (() => {
   const q = new URLSearchParams(location.search).get('lang');
